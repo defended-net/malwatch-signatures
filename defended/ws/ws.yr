@@ -9,7 +9,7 @@ rule ws_php_exec_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "webshell exec"
+    description = "ws exec"
 
   strings:
     $s1 = "<?php"
@@ -18,15 +18,42 @@ rule ws_php_exec_0 {
     $s4 = "<form" nocase
     $s5 = "socket_accept" nocase
     $s6 = "socket_bind" nocase
-    $r1 = /(^|shell_|[^\w:])exec[ \t]{,4}\(/ nocase
-    $r2 = /(^|[^\w])proc_open[ \t]{,4}\(/ nocase
-    $r3 = /(^|[^\w])popen[ \t]{,4}\(/ nocase
-    $r4 = /(^|[^\w])passthru[ \t]{,4}\(/ nocase
-    $r5 = /(^|[^\w])system[ \t]{,4}\(\s?[\$\'\"]/ nocase
-    $r6 = /(^|[^\w])eval[ \t]{,4}\(/ nocase
+    $s7 = "$_REQUEST"
+    $s8 = "$_COOKIE"
+    $s9 = "SecurityCheck-"
+
+    $r1 = /\b(eval|shell_exec|exec|proc_open|popen|passthru|system)[ \t]{0,4}\([ \t]{0,4}(\$_(GET|POST|REQUEST|COOKIE)\b|(base64_decode|gzinflate|gzuncompress|str_rot13|strrev|hex2bin|urldecode|rawurldecode)[ \t]{0,4}\([ \t]{0,4}\$_(GET|POST|REQUEST|COOKIE)\b)/ nocase
+    $r2 = /\$_(GET|POST|REQUEST|COOKIE)\b/
+    $r3 = /\b(eval|shell_exec|exec|proc_open|popen|passthru|system)[ \t]{0,4}\([ \t]{0,4}([\$"']|(base64_decode|gzinflate|gzuncompress|str_rot13|strrev|hex2bin|urldecode|rawurldecode)[ \t]{0,4}\()/ nocase
+    $r4 = /\$_(GET|POST|REQUEST|COOKIE)\b[\s\S]{0,512}\b(eval|shell_exec|exec|proc_open|popen|passthru|system)[ \t]{0,4}\([ \t]{0,4}([\$"']|(base64_decode|gzinflate|gzuncompress|str_rot13|strrev|hex2bin|urldecode|rawurldecode)[ \t]{0,4}\()/ nocase
+
+    $r5 = /(^|[^\w])eval[ \t]{0,4}\([ \t]{0,4}[\$"']/ nocase
+    $r6 = /(^|shell_|[^\w:])exec[ \t]{0,4}\([ \t]{0,4}[\$"']/ nocase
+    $r7 = /(^|[^\w])proc_open[ \t]{0,4}\([ \t]{0,4}[\$"']/ nocase
+    $r8 = /(^|[^\w])popen[ \t]{0,4}\([ \t]{0,4}[\$"']/ nocase
+    $r9 = /(^|[^\w])passthru[ \t]{0,4}\([ \t]{0,4}[\$"']/ nocase
+    $r10 = /(^|[^\w])system[ \t]{0,4}\(\s?[\$"']/ nocase
+    $r11 = /socket_(accept|bind)/ nocase
+    $r12 = /\b(proc_open|popen|shell_exec|exec|system|passthru)[ \t]{0,4}\([ \t]{0,4}[\$"']/ nocase
+    $r13 = /(^|[^\w])(system|proc_open|popen)[ \t]{0,4}\([ \t]{0,4}\$/ nocase
 
   condition:
     $s1 and
-    any of ($s2, $s3, $s4, $s5, $s6) and
-    any of ($r*)
+    any of ($s2, $s3, $s4, $s5, $s6, $s7, $s8) and
+    (
+      $r1 or
+      (#r11 > 0 and #r12 > 0 and ((@r11[1] < @r12[1] and @r12[1] - @r11[1] < 2048) or (@r12[1] < @r11[1] and @r11[1] - @r12[1] < 2048))) or
+      (#s4 > 0 and #r13 > 0 and ((@s4[1] < @r13[1] and @r13[1] - @s4[1] < 4096) or (@r13[1] < @s4[1] and @s4[1] - @r13[1] < 4096))) or
+      ($s1 in (0..8) and not $s9 and (#r4 > 0 or (#r2 > 0 and #r3 > 0 and @r2[1] < @r3[1] and @r3[1] - @r2[1] < 4096))) or
+      (
+        any of ($r5, $r6, $r9, $r10) and
+        (
+          ($r5 and any of ($r6, $r7, $r8, $r9, $r10)) or
+          ($r6 and any of ($r7, $r8, $r9, $r10)) or
+          ($r7 and any of ($r8, $r9, $r10)) or
+          ($r8 and any of ($r9, $r10)) or
+          ($r9 and $r10)
+        )
+      )
+    )
 }

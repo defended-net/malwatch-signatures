@@ -5,27 +5,11 @@
                             defended.net
 */
 
-rule ioc_php_obf_comments_0 {
+rule ioc_php_obf_comment_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf comments"
-
-  strings:
-    $r1 = /\/\*\S{1,25}\*\//
-    $s1 = "<?php"
-
-  condition:
-    $s1 in (0..8) and
-    #r1 > 1 and
-    @r1[2] - (@r1[1] + !r1[1]) <= 64
-}
-
-rule ioc_php_obf_comments_1 {
-  meta:
-    author = "roscoe skeens (defended.net)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf comments"
+    description = "ioc obf comment"
 
   strings:
     $h1  = { (0D 0A | 0A) 2E 20[0-10] (2F 2F | 2F 2A) }
@@ -50,22 +34,22 @@ rule ioc_php_obf_hex_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf hex"
+    description = "ioc obf hex"
 
   strings:
-    $r1 = /\\x[0-9a-fA-F]{2}\\\d{2,3}/
     $s1 = "<?php"
+    $r1 = /\\x[0-9a-fA-F]{2}\\\d{2,3}/
 
   condition:
     $s1 in (0..8) and
     $r1
 }
 
-rule ioc_php_obf_chevrons_0 {
+rule ioc_php_obf_chev_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf chevrons"
+    description = "ioc obf chev"
 
   strings:
     $r1 = /(<[\da-fA-F]{2}>){2}/
@@ -74,30 +58,25 @@ rule ioc_php_obf_chevrons_0 {
     $r1
 }
 
-rule ioc_php_obf_octals_0 {
+rule ioc_php_obf_octal_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf octals"
+    description = "ioc obf octal"
 
   strings:
-    $r1 = /\\[0-7]{3}/
     $s1 = "<?php"
-    $s2 = "preg_match"
-    $s3 = "\\000-"
+    $r1 = /\b(include|include_once|require|require_once)\s{0,4}\(?\s{0,4}["']([^"'\r\n]{0,64}\\[0-7]{3}){3}[^"'\r\n]{0,256}["']/ nocase
 
   condition:
-    $s1 in (0..8) and
-    #r1 > 2 and
-    @r1[2] - (@r1[1] + !r1[1]) <= 12 and
-    not any of ($s2, $s3)
+    $s1 in (0..8) and #r1 > 0
 }
 
-rule ioc_php_obf_concats_0 {
+rule ioc_php_obf_concat_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf concats"
+    description = "ioc obf concat"
 
   strings:
     $r1 = /\$\w{1,10}\{\d{1,2}\}\./
@@ -106,11 +85,11 @@ rule ioc_php_obf_concats_0 {
     #r1 > 3
 }
 
-rule ioc_php_obf_concats_incr_0 {
+rule ioc_php_obf_concat_incr_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf concats incr"
+    description = "ioc obf concat incr"
 
   strings:
     $r1 = /(\$\w{,8}\+\+;){2}/
@@ -119,11 +98,11 @@ rule ioc_php_obf_concats_incr_0 {
     $r1
 }
 
-rule ioc_php_obf_concats_name_0 {
+rule ioc_php_obf_concat_name_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf concats name"
+    description = "ioc obf concat name"
 
   strings:
     $r1 = /(\s{,4}\.\s{,4}['"][a-zA-Z0-9_]{1,16}['"]){3}/
@@ -136,7 +115,7 @@ rule ioc_php_obf_scoped_sglobal_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf scoped sglobal"
+    description = "ioc obf scoped sglobal"
 
   strings:
     $h1 = { 24 5F 53 45 52 56 45 52 [0-10] 5B [0-10] 5F [0-8] 3A 3A }
@@ -149,7 +128,7 @@ rule ioc_php_obf_xor_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf xor"
+    description = "ioc obf xor"
 
   strings:
     $s1 = "<?php"
@@ -164,65 +143,29 @@ rule ioc_php_ip_fget_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "ip fget"
+    description = "ioc ip fget"
 
   strings:
     $r1 = /file_get_contents\s{,4}\(\s{,4}"https?:\/\/(\d{1,3}\.){3}/
+    $r2 = /file_get_contents\s{,4}\(\s{,4}"https?:\/\/\[([0-9A-Fa-f]{0,4}:){2,7}([0-9A-Fa-f]{1,4}|(\d{1,3}\.){3}\d{1,3})\]/
 
   condition:
-    $r1
+    any of them
 }
 
-rule ioc_php_dropper_small_upload_0 {
+
+rule ioc_php_artifact_sys_cfg_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "dropper small upload"
-
-  strings:
-    $s1 = "$_POST"
-    $s2 = "$_GET"
-    $s3 = "$_REQUEST"
-    $s4 = "$_FILES"
-    $s5 = "<form" nocase
-    $s6 = "file_get_contents" nocase
-    $s7 = "file_put_contents" nocase
-    $s8 = "move_uploaded_file" nocase
-    $s9 = "fwrite" nocase
-
-  condition:
-    any of ($s1, $s2, $s3, $s4, $s5, $s6) and
-    any of ($s7, $s8, $s9) and
-    filesize < 1024
-}
-
-rule ioc_php_artifact_sys_cfg_1 {
-  meta:
-    author = "roscoe skeens (defended.net)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "artifcat sys cfg"
+    description = "ioc artifact sys cfg"
 
   strings:
     $s1 = "<?php"
     $s2 = "/etc/passwd"
-    $s4 = "/etc/named.conf"
+    $s3 = "/etc/named.conf"
 
   condition:
     $s1 in (0..8) and
-    any of ($s2, $s4)
-}
-
-// Also covers ioc_js_obf_b64_inj_0; retain both original literal patterns.
-rule ioc_js_obf_b64_redir_0 {
-  meta:
-    author = "roscoe skeens (defended.net)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf b64 redir or inj"
-
-  strings:
-    $s1 = "d2luZG93LmxvY2F0aW9u"
-    $s2 = "ZG9jdW1lbnQud3JpdGU"
-
-  condition:
-    $s1 or $s2
+    any of ($s2, $s3)
 }

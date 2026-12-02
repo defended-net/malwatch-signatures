@@ -5,14 +5,14 @@
                             defended.net
 */
 
-rule bd_php_dropper_sglobal_0 {
+rule bd_php_dropper_arc_sglobal_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "dropper sglobal write"
+    description = "bd dropper arc sglobal"
 
   strings:
-    $r1 = /\b(file_put_contents|move_uploaded_file|fwrite|copy)\s{0,4}\([^)]{0,96}\$_(GET|POST|COOKIE|REQUEST|FILES)[^)]{0,96}\)/ nocase
+    $r1 = /->\s{0,4}open\s{0,4}\(\s{0,4}\$_(GET|POST|REQUEST|COOKIE)[^;]{0,200}->\s{0,4}extractTo\s{0,4}\(/ nocase
 
   condition:
     $r1
@@ -22,20 +22,21 @@ rule bd_php_rce_arrfn_sglobal_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "rce array fn sglobal"
+    description = "bd rce array fn sglobal"
 
   strings:
-    $r1 = /\$_(GET|POST|REQUEST|COOKIE|SESSION|SERVER)\s{0,4}\[[^\]]{1,32}\]\s{0,4}\(/
+    $r1 = /((^|[\r\n])[ \t]{0,32}|[;={}\(\)\?&|>!][ \t]{0,32}|\b(return|echo)[ \t]{1,4})@?\$_(GET|POST|REQUEST|COOKIE|SESSION|SERVER)\s{0,4}\[[^\]\r\n]{1,32}\]\s{0,4}\(/
+    $r2 = /\,[ \t]{0,32}@?\$_(GET|POST|REQUEST|COOKIE)\s{0,4}\[[^\]\r\n]{1,32}\]\s{0,4}\(/
 
   condition:
-    $r1
+    any of them
 }
 
-rule bd_php_rce_eval_sess_0 {
+rule bd_php_rce_sess_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "rce eval sess"
+    description = "bd rce sess"
 
   strings:
     $r1 = /\$_SESSION\s{0,4}\[/
@@ -45,11 +46,25 @@ rule bd_php_rce_eval_sess_0 {
     $r1 and $r2 and ((@r1[1] < @r2[1] and @r2[1] - @r1[1] < 256) or (@r2[1] < @r1[1] and @r1[1] - @r2[1] < 256))
 }
 
-rule bd_php_rce_eval_b64_0 {
+rule bd_php_obf_rce_b64_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "rce eval b64 blob"
+    description = "bd rce obf order b64"
+
+  strings:
+    $r1 = /\b(eval|create_function|call_user_func(_array)?)\s{0,4}\(/ nocase
+    $r2 = /\b(base64_decode|gzinflate|gzuncompress|str_rot13|strrev|hex2bin)\s{0,4}\(/ nocase
+
+  condition:
+    $r1 and $r2 and @r1[1] < @r2[1] and @r2[1] - (@r1[1] + !r1[1]) < 48
+}
+
+rule bd_php_obf_rce_b64_1 {
+  meta:
+    author = "roscoe skeens (predefine.ai)"
+    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
+    description = "bd rce b64"
 
   strings:
     $r1 = /\b(eval|assert|system|passthru|shell_exec|exec|create_function)\s{0,4}\(/ nocase
@@ -59,11 +74,11 @@ rule bd_php_rce_eval_b64_0 {
     all of them
 }
 
-rule bd_php_rce_eval_b64_sglobal_0 {
+rule bd_php_obf_rce_b64_sglobal_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "rce eval b64 sglobal"
+    description = "bd rce b64 sglobal"
 
   strings:
     $r1 = /\$_(GET|POST|COOKIE|REQUEST)\b/
@@ -74,11 +89,11 @@ rule bd_php_rce_eval_b64_sglobal_0 {
     $r1 and $r2 and $r3 and ((@r1[1] < @r3[1] and @r3[1] - @r1[1] < 256 and ((@r2[1] < @r3[1] and @r3[1] - @r2[1] < 256) or (@r3[1] < @r2[1] and @r2[1] - @r3[1] < 256))) or (@r3[1] < @r1[1] and @r1[1] - @r3[1] < 256 and ((@r2[1] < @r3[1] and @r3[1] - @r2[1] < 256) or (@r3[1] < @r2[1] and @r2[1] - @r3[1] < 256))))
 }
 
-rule bd_php_rce_eval_pack_hex_0 {
+rule bd_php_rce_pack_hex_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "rce eval pack hex"
+    description = "bd rce pack hex"
 
   strings:
     $r1 = /\beval\s{0,4}\(/ nocase
@@ -86,4 +101,60 @@ rule bd_php_rce_eval_pack_hex_0 {
 
   condition:
     $r1 and $r2 and ((@r1[1] < @r2[1] and @r2[1] - @r1[1] < 128) or (@r2[1] < @r1[1] and @r1[1] - @r2[1] < 128))
+}
+
+rule bd_php_rce_tmpinc_0 {
+  meta:
+    author = "roscoe skeens (predefine.ai)"
+    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
+    description = "bd rce tmpinc"
+
+  strings:
+    $r1 = /\b(tmpfile|tempnam|sys_get_temp_dir)\s{0,4}\(/ nocase
+    $r2 = /\b(file_put_contents|move_uploaded_file|fwrite|copy)\s{0,4}\(\s{0,4}\$[A-Za-z_]\w{0,31}\s{0,4},\s{0,4}\$/ nocase
+    $r3 = /\b(include|include_once|require|require_once)\s{0,4}\(?\s{0,4}\$[A-Za-z_]/ nocase
+
+  condition:
+    #r1 > 0 and #r2 > 0 and #r3 > 0 and @r1[1] < @r2[1] and @r2[1] < @r3[1] and @r3[1] - @r1[1] < 1024
+}
+
+rule bd_php_rce_extract_sglobal_0 {
+  meta:
+    author = "roscoe skeens (predefine.ai)"
+    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
+    description = "bd rce extract sglobal"
+
+  strings:
+    $r1 = /\bextract\s{0,4}\(\s{0,4}\$_(GET|POST|REQUEST|COOKIE|SERVER)/ nocase
+
+  condition:
+    $r1
+}
+
+rule bd_php_rce_spread_sglobal_0 {
+  meta:
+    author = "roscoe skeens (predefine.ai)"
+    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
+    description = "bd rce spread sglobal"
+
+  strings:
+    $r1 = /\$[A-Za-z_]\w{0,31}\s{0,4}\(\s{0,4}\.\.\.\s{0,4}\$_(GET|POST|REQUEST|COOKIE)\b/ nocase
+
+  condition:
+    $r1
+}
+
+rule bd_php_wp_plugin_hide_0 {
+  meta:
+    author = "roscoe skeens (predefine.ai)"
+    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
+    description = "bd wp plugin hide"
+
+  strings:
+    $s1 = "Plugin Name:"
+    $r1 = /add_filter\s{0,4}\(\s{0,4}["']all_plugins["']/ nocase
+    $r2 = /base64_decode\s{0,4}\(\s{0,4}["'][A-Za-z0-9+\/=]{200,}["']/ nocase
+
+  condition:
+    $s1 and ($r1 or $r2)
 }

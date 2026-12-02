@@ -5,25 +5,11 @@
                             defended.net
 */
 
-rule ioc_php_obf_eval_b64_0 {
-  meta:
-    author = "roscoe skeens (predefine.ai)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf eval order b64"
-
-  strings:
-    $r1 = /\b(eval|create_function|call_user_func(_array)?)\s{0,4}\(/ nocase
-    $r2 = /\b(base64_decode|gzinflate|gzuncompress|str_rot13|strrev|hex2bin)\s{0,4}\(/ nocase
-
-  condition:
-    $r1 and $r2 and @r1[1] < @r2[1] and @r2[1] - (@r1[1] + !r1[1]) < 48
-}
-
 rule ioc_php_obf_chain_b64_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf chain b64"
+    description = "ioc obf chain b64"
 
   strings:
     $r1 = /\b(base64_decode|hex2bin|rawurldecode)\s{0,4}\(/ nocase
@@ -37,7 +23,7 @@ rule ioc_php_obf_chain_hex_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf chain hex"
+    description = "ioc obf chain hex"
 
   strings:
     $r1 = /\$[A-Za-z_]\w{0,31}\s{0,4}=\s{0,4}["'](\\x[2-7][0-9A-Fa-f]){6,24}["'];\s{0,4}\$[A-Za-z_]\w{0,31}\s{0,4}\(/ nocase
@@ -50,34 +36,21 @@ rule ioc_php_obf_chain_hex_1 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf chain hex"
+    description = "ioc obf chain hex"
 
   strings:
     $r1 = /\$\{("[^"']{0,20}\\x[0-9a-fA-F]{2}[^"']*"|'[^"']{0,20}\\x[0-9a-fA-F]{2}[^"']*')(\s*\.\s*("[^"']*"|'[^"']*'))*\s*\}/ nocase
+    $h1 = { 7F 45 4C 46 }
 
   condition:
-    $r1
-}
-
-rule ioc_php_obf_chain_var_0 {
-  meta:
-    author = "roscoe skeens (predefine.ai)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf chain var"
-
-  strings:
-    $r1 = /\$\$[A-Za-z_]\w{0,31}\(/
-    $r2 = /\$\{\$[A-Za-z_]\w{0,31}\}\s{0,4}\(/
-
-  condition:
-    (#r1 >= 3 or $r2)
+    $r1 and not ($h1 at 0)
 }
 
 rule ioc_php_obf_chain_md5_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf chain md5"
+    description = "ioc obf chain md5"
 
   strings:
     $r1 = /\bmd5\s{0,4}\(\s{0,4}md5\s{0,4}\(\s{0,4}md5\s{0,4}\(\s{0,4}md5\s{0,4}\(/ nocase
@@ -86,46 +59,11 @@ rule ioc_php_obf_chain_md5_0 {
     $r1
 }
 
-rule ioc_php_obf_concat_chr_0 {
-  meta:
-    author = "roscoe skeens (predefine.ai)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf concat chr"
-
-  strings:
-    $r1 = /\bchr\s{0,2}\(\s{0,2}([3-9][0-9]|1[01][0-9]|12[0-6])\s{0,2}\)\s{0,2}[.;]/
-    $r2 = /["'][A-Za-z]{1,6}["']\.["'][A-Za-z]{1,6}["']\(/ nocase
-
-    $r3 = /\beval\s{0,4}\(/ nocase
-    $r4 = /\bassert\s{0,4}\(/ nocase
-    $r5 = /\bsystem\s{0,4}\(/ nocase
-    $r6 = /\bpassthru\s{0,4}\(/ nocase
-    $r7 = /\bshell_exec\s{0,4}\(/ nocase
-    $r8 = /\bexec\s{0,4}\(/ nocase
-
-    $r9 = /\bcall_user_func\s{0,4}\(/ nocase
-    $r10 = /\bcall_user_func_array\s{0,4}\(/ nocase
-    $r11 = /\bcreate_function\s{0,4}\(/ nocase
-    $r12 = /\bpreg_replace\s{0,4}\(/ nocase
-
-    $r13 = /\$_(GET|POST|COOKIE|REQUEST|SERVER)\b/
-
-  condition:
-    (
-      #r1 >= 8 and
-      (any of ($r3, $r4, $r5, $r6, $r7, $r8) or any of ($r9, $r10, $r11, $r12) or $r13)
-    )
-    or
-    (
-      $r2 and any of ($r3, $r4, $r5, $r6, $r7, $r8)
-    )
-}
-
 rule ioc_php_obf_create_fn_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf create fn"
+    description = "ioc obf create fn"
 
   strings:
     $r1 = /=\s{0,4}create_function\s{0,4}\(/ nocase
@@ -134,40 +72,11 @@ rule ioc_php_obf_create_fn_0 {
     $r1
 }
 
-rule ioc_php_eval_fetch_0 {
-  meta:
-    author = "roscoe skeens (predefine.ai)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "exec fetch"
-
-  strings:
-    $r1 = /\b(system|passthru|shell_exec|exec|popen|proc_open|pcntl_exec|ssh2_exec)\s{0,4}\(\s{0,4}["']/ nocase
-    $r2 = /\b(wget|curl|file_get_contents)\s{0,4}\(\s{0,4}["']https?\:\/\// nocase
-
-  condition:
-    #r1 >= 3 and $r2
-}
-
-rule ioc_php_eval_fetch_b64_0 {
-  meta:
-    author = "roscoe skeens (predefine.ai)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf fetch exec b64"
-
-  strings:
-    $r1 = /\b(file_get_contents|curl_exec|fsockopen|stream_get_contents)\s{0,4}\(\s{0,4}["']?(https?|ftp):\/\// nocase
-    $r2 = /\b(base64_decode|gzinflate|gzuncompress|str_rot13)\s{0,4}\(/ nocase
-    $r3 = /\b(eval|assert|system|passthru|shell_exec|exec|call_user_func)\s{0,4}\(\s{0,4}\$/ nocase
-
-  condition:
-    all of them
-}
-
 rule ioc_php_obf_irepl_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf ireplace strip"
+    description = "ioc obf ireplace"
 
   strings:
     $r1 = /\bstr_ireplace\s{0,4}\(\s{0,4}["'][a-zA-Z]{1,3}["']\s{0,4},\s{0,4}""\s{0,4},/ nocase
@@ -176,40 +85,14 @@ rule ioc_php_obf_irepl_0 {
     $r1
 }
 
-rule ioc_php_obf_hash_equals_0 {
+rule ioc_php_obf_hash_equals_sglobal_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf hash gate"
+    description = "ioc obf hash equals sglobal"
 
   strings:
     $r1 = /\bhash_equals\s{0,4}\(\s{0,4}["'][0-9a-f]{32}["']\s{0,4},\s{0,4}\$_(GET|POST|REQUEST|COOKIE)/ nocase
-
-  condition:
-    $r1
-}
-
-rule ioc_php_obf_phonetic_0 {
-  meta:
-    author = "roscoe skeens (predefine.ai)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf phonetic"
-
-  strings:
-    $r1 = /\b(metaphone|soundex)\s{0,4}\(\s{0,4}["'][^"']{10,}["']/ nocase
-
-  condition:
-    $r1
-}
-
-rule ioc_php_obf_arr_call_0 {
-  meta:
-    author = "roscoe skeens (predefine.ai)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf arr call"
-
-  strings:
-    $r1 = /\$[A-Za-z_]\w{0,31}\[\d{1,3}\]\s{0,4}\(\s{0,4}\)\s{0,4}[.;,=\s]/ nocase
 
   condition:
     $r1
@@ -219,7 +102,7 @@ rule ioc_php_obf_disp_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf obj disp"
+    description = "ioc obf obj disp"
 
   strings:
     $r1 = /\$this->\w{1,20}\[\d{1,3}\]\s{0,2}\.\s{0,2}\$this->\w{1,20}\[\d{1,3}\]/ nocase
@@ -232,7 +115,7 @@ rule ioc_php_obf_subtbl_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf subst map"
+    description = "ioc obf subst map"
 
   strings:
     $r1 = /(['"][A-Za-z0-9]['"]\s{0,2}=>\s{0,2}['"][A-Za-z0-9]['"]\s{0,2},\s{0,2}){30,60}/ nocase
@@ -245,7 +128,7 @@ rule ioc_php_obf_chr_hex_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "obf chr hex"
+    description = "ioc obf chr hex"
 
   strings:
     $r1 = /chr\s{0,2}\(\s{0,2}\d{2,3}\s{0,2}\)\s{0,2}\.?\s{0,2}["']?\\x[0-9a-fA-F]{2}/ nocase
@@ -254,24 +137,25 @@ rule ioc_php_obf_chr_hex_0 {
     #r1 >= 8
 }
 
-rule ioc_php_arch_sglobal_0 {
+rule ioc_php_obf_xor_loop_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "arch sglobal"
+    description = "ioc obf xor loop"
 
   strings:
-    $r1 = /->\s{0,4}open\s{0,4}\(\s{0,4}\$_(GET|POST|REQUEST|COOKIE)[^;]{0,200}->\s{0,4}extractTo\s{0,4}\(/ nocase
+    $r1 = /\$[A-Za-z_]\w{0,31}\[\$\w{1,12}\]\s{0,4}=\s{0,4}\$[A-Za-z_]\w{0,31}\[\$\w{1,12}\]\s{0,4}\^\s{0,4}\$[A-Za-z_]\w{0,31}\[\$\w{1,12}\]/ nocase
+    $r2 = /\$[A-Za-z_]\w{0,31}\s{0,4}=\s{0,4}["'][0-9a-fA-F]{16,80}/ nocase
 
   condition:
-    $r1
+    all of them
 }
 
 rule ioc_php_stomp_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "timestomp"
+    description = "ioc timestomp"
 
   strings:
     $r1 = /touch\s{0,4}\(\s{0,4}__FILE__\s{0,4},\s{0,4}filemtime\s{0,4}\(/ nocase
@@ -280,11 +164,40 @@ rule ioc_php_stomp_0 {
     $r1
 }
 
+rule ioc_php_wp_admin_add_0 {
+  meta:
+    author = "roscoe skeens (predefine.ai)"
+    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
+    description = "ioc wp admin add"
+
+  strings:
+    $r1 = /\$_(GET|POST|COOKIE|REQUEST)\b/
+    $r2 = /\bwp_insert_user\s{0,4}\(/ nocase
+    $r3 = /->\s{0,4}add_cap\s{0,4}\(\s{0,4}["'](manage_options|activate_plugins|install_plugins|edit_users|delete_users|create_users|unfiltered_html)\b/ nocase
+
+  condition:
+    #r1 > 0 and #r2 > 0 and #r3 > 0 and @r2[1] < @r3[1] and @r3[1] - @r2[1] < 2048
+}
+
+rule ioc_js_obf_atob_b64_0 {
+  meta:
+    author = "roscoe skeens (predefine.ai)"
+    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
+    description = "ioc obf atob b64"
+
+  strings:
+    $r1 = /\b(document\.write(ln)?|eval|Function|setTimeout|setInterval)\s{0,2}\(\s{0,2}atob\s{0,2}\(\s{0,2}["']?[A-Za-z0-9+\/=]{40,999}/
+    $r2 = /\b(var|let|const)\s+_0x[0-9a-fA-F]{6,24}\s{0,2}=\s{0,2}atob\s{0,2}\(\s{0,2}["']?[A-Za-z0-9+\/=]{40,999}/
+
+  condition:
+    $r1 or $r2
+}
+
 rule ioc_js_obf_hex_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "js obf hexcall"
+    description = "ioc obf hexcall"
 
   strings:
     $r1 = /_0x[0-9a-fA-F]{4,24}\(0x[0-9a-fA-F]{1,6}\)/ nocase
@@ -293,24 +206,11 @@ rule ioc_js_obf_hex_0 {
     #r1 >= 24
 }
 
-rule ioc_js_obf_atob_b64_0 {
-  meta:
-    author = "roscoe skeens (predefine.ai)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "js obf atob"
-
-  strings:
-    $r1 = /atob\s{0,2}\(["']?[A-Za-z0-9+\/=]{40,999}/ nocase
-
-  condition:
-    $r1
-}
-
 rule ioc_js_obf_arr_rot_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "js obf arr rot"
+    description = "ioc obf arr rot"
 
   strings:
     $r1 = /\[["']push["']\]\([A-Za-z_0-9]{1,32}\[["']shift["']\]\(\)\)/ nocase

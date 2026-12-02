@@ -5,16 +5,18 @@
                             defended.net
 */
 
-rule ws_php_eval_sglobal_0 {
+rule ws_php_exec_sglobal_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "ws exec req sglobal"
+    description = "ws exec sglobal"
 
   strings:
     $r1 = /\$_(GET|POST|COOKIE|REQUEST)\b/
+
     $r2 = /\b((eval|assert|system|passthru|shell_exec|exec|popen|proc_open|pcntl_exec|create_function)\s{0,4}\(|call_user_func(_array)?\s{0,4}\(\s{0,4}(\$[A-Za-z_]\w{0,31}\s{0,4}=\s{0,4})?(["'](eval|assert|system|passthru|shell_exec|exec|popen|proc_open|pcntl_exec|ssh2_exec|create_function)["']\s{0,4},|(base64_decode|gzinflate|gzuncompress|str_rot13|strrev|hex2bin|urldecode|rawurldecode)\s{0,4}\(|\$[A-Za-z_]\w{0,31}\s{0,4},[^;]{0,96}(\bchr\s{0,2}\(\s{0,2}([3-9][0-9]|1[01][0-9]|12[0-6])\s{0,2}\)[^;]{0,24}\.\s{0,2}){3}))/ nocase
     $r3 = /\b(system|passthru|shell_exec|exec|popen|proc_open|pcntl_exec|ssh2_exec)\s{0,4}\(\s{0,4}[$"']/ nocase
+
     $r4 = /\b(c|C)(a|A)(l|L)(l|L)_(u|U)(s|S)(e|E)(r|R)_(f|F)(u|U)(n|N)(c|C)(_(a|A)(r|R)(r|R)(a|A)(y|Y))?\s{0,4}\(\s{0,4}(\$[A-Za-z_]\w{0,31}\s{0,4}=\s{0,4})?(\(\s{0,4}){0,2}\$_(GET|POST|COOKIE|REQUEST)\b/
 
   condition:
@@ -33,11 +35,11 @@ rule ws_php_eval_sglobal_0 {
     )
 }
 
-rule ws_php_eval_sglobal_b64_0 {
+rule ws_php_obf_exec_b64_sglobal_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "ws eval b64"
+    description = "ws obf exec b64 sglobal"
 
   strings:
     $r1 = /\beval\s{0,4}\(\s{0,4}(base64_decode|gzinflate|gzuncompress|str_rot13|strrev|hex2bin|urldecode|rawurldecode|pack|\$[A-Za-z_]\w{0,31}\[)/ nocase
@@ -64,57 +66,51 @@ rule ws_php_exec_fetch_0 {
     $r1 and $r2 and @r1[1] < @r2[1] and @r2[1] - @r1[1] < 256 and $r3
 }
 
-rule ws_php_xor_loop_0 {
+rule ws_php_exec_fetch_1 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "ws xor loop"
+    description = "ws exec fetch"
 
   strings:
-    $r1 = /\$[A-Za-z_]\w{0,31}\[\$\w{1,12}\]\s{0,4}=\s{0,4}\$[A-Za-z_]\w{0,31}\[\$\w{1,12}\]\s{0,4}\^\s{0,4}\$[A-Za-z_]\w{0,31}\[\$\w{1,12}\]/ nocase
-    $r2 = /\$[A-Za-z_]\w{0,31}\s{0,4}=\s{0,4}["'][0-9a-fA-F]{16,80}/ nocase
+    $r1 = /\b(system|passthru|shell_exec|exec|popen|proc_open|pcntl_exec|ssh2_exec)\s{0,4}\(\s{0,4}["']/ nocase
+    $r2 = /\b(wget|curl|file_get_contents)\s{0,4}\(\s{0,4}["']https?\:\/\// nocase
 
   condition:
-    all of them
+    #r1 >= 3 and $r2
 }
 
-rule ws_php_wp_fake_load_0 {
+rule ws_php_obf_exec_concat_chr_sglobal_0 {
   meta:
     author = "roscoe skeens (predefine.ai)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "ws fake plugin load"
+    description = "ws obf exec concat chr sglobal"
 
   strings:
-    $r1 = "Plugin Name:"
-    $r2 = /add_filter\s{0,4}\(\s{0,4}["']all_plugins["']/ nocase
-    $r3 = /base64_decode\s{0,4}\(\s{0,4}["'][A-Za-z0-9+\/=]{200,}["']/ nocase
+    $r1 = /\bchr\s{0,2}\(\s{0,2}([3-9][0-9]|1[01][0-9]|12[0-6])\s{0,2}\)\s{0,2}[.;]/
+    $r2 = /["'][A-Za-z]{1,6}["']\.["'][A-Za-z]{1,6}["']\(/ nocase
+
+    $r3 = /\beval\s{0,4}\(/ nocase
+    $r4 = /\bassert\s{0,4}\(/ nocase
+    $r5 = /\bsystem\s{0,4}\(/ nocase
+    $r6 = /\bpassthru\s{0,4}\(/ nocase
+    $r7 = /\bshell_exec\s{0,4}\(/ nocase
+    $r8 = /\bexec\s{0,4}\(/ nocase
+
+    $r9 = /\bcall_user_func\s{0,4}\(/ nocase
+    $r10 = /\bcall_user_func_array\s{0,4}\(/ nocase
+    $r11 = /\bcreate_function\s{0,4}\(/ nocase
+    $r12 = /\bpreg_replace\s{0,4}\(/ nocase
+
+    $r13 = /\$_(GET|POST|COOKIE|REQUEST|SERVER)\b/
 
   condition:
-    $r1 and ($r2 or $r3)
-}
-
-rule ws_php_extract_sglobal_0 {
-  meta:
-    author = "roscoe skeens (predefine.ai)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "ws extract sglobal"
-
-  strings:
-    $r1 = /\bextract\s{0,4}\(\s{0,4}\$_(GET|POST|REQUEST|COOKIE|SERVER)/ nocase
-
-  condition:
-    $r1
-}
-
-rule ws_php_spread_sglobal_0 {
-  meta:
-    author = "roscoe skeens (predefine.ai)"
-    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "ws spread sglobal"
-
-  strings:
-    $r1 = /\(\s{0,4}\.\.\.\s{0,4}\$_(GET|POST|REQUEST|COOKIE)/ nocase
-
-  condition:
-    $r1
+    (
+      #r1 >= 8 and
+      (any of ($r3, $r4, $r5, $r6, $r7, $r8) or any of ($r9, $r10, $r11, $r12) or $r13)
+    )
+    or
+    (
+      $r2 and any of ($r3, $r4, $r5, $r6, $r7, $r8)
+    )
 }

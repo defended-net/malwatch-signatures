@@ -9,7 +9,7 @@ rule bd_php_anonfox_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "eval hex"
+    description = "bd anonfox"
 
   strings:
     $h1 = { 68 65 78 64 65 63 [0-10] 28 [0-10] 73 75 62 73 74 72 }
@@ -20,11 +20,11 @@ rule bd_php_anonfox_0 {
     all of them
 }
 
-rule bd_php_eval_gz_b64_0 {
+rule bd_php_rce_eval_gz_b64_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "eval gz b64 hex"
+    description = "bd rce eval gz b64"
 
   strings:
     $s1 = "6576616C28677A756E636F6D7072657373286261736536345F6465636F64652827" fullword ascii
@@ -37,7 +37,7 @@ rule bd_php_rce_cback_sglobal_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "rce cback sglobal"
+    description = "bd rce cback sglobal"
 
   strings:
     $r1 = /(array_(filter|walk|udiff)|(u|ua|uk)sort)[ \t]{,8}\([ \t]{,8}\[\$(GLOBALS|_)/
@@ -47,18 +47,51 @@ rule bd_php_rce_cback_sglobal_0 {
     any of them
 }
 
-rule bd_php_rce_bticks_0 {
+rule bd_php_rce_bticks_sglobal_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "rce bticks"
+    description = "bd rce bticks sglobal"
 
   strings:
-    $r1 = /`[ \t]{0,8}\$/
-    $s1 = "<?php"
+    $r1 = /((^|[\r\n])[ \t]{0,16}|[;={}\(][ \t]{0,4}|\breturn[ \t]{1,4})`[^`\r\n]{0,192}\$_(GET|POST|REQUEST|COOKIE)\b[^`\r\n]{0,192}`/
 
   condition:
-    $s1 in (0..8) and
-    $r1 and
-    filesize < 512
+    $r1
+}
+
+rule bd_php_dropper_sglobal_0 {
+  meta:
+    author = "roscoe skeens (defended.net)"
+    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
+    description = "bd dropper sglobal"
+
+  strings:
+    $r1 = /\bmove_uploaded_file\s{0,4}\([^)]{0,96},\s{0,4}["'][^"'\r\n]{0,96}\.php["']/ nocase
+    $r2 = /\$_FILES\s{0,4}\[[^\]]{1,32}\]\s{0,4}\[\s{0,4}["']tmp_name["']\s{0,4}\][\s\S]{0,128}\$_FILES\s{0,4}\[[^\]]{1,32}\]\s{0,4}\[\s{0,4}["']name["']\s{0,4}\][\s\S]{0,192}\bmove_uploaded_file\s{0,4}\(\s{0,4}\$[A-Za-z_]\w{0,31}\s{0,4},\s{0,4}\$[A-Za-z_]\w{0,31}\b/ nocase
+    $r3 = /\$[A-Za-z_]\w{0,31}\s{0,4}=\s{0,4}@?\$_FILES\b[\s\S]{0,160}\$_REQUEST\b[\s\S]{0,128}\bmove_uploaded_file\s{0,4}\(\s{0,4}\$[A-Za-z_]\w{0,31}\s{0,4}\[\s{0,4}["']tmp_name["']\s{0,4}\]\s{0,4},\s{0,4}\$[A-Za-z_]\w{0,31}\b/ nocase
+    $r4 = /\bfile_get_contents\s{0,4}\(\s{0,4}["']https?:\/\/[^"'\r\n]{1,192}["']\s{0,4}\)[\s\S]{0,256}\bfopen\s{0,4}\(\s{0,4}["'][^"'\r\n]{0,96}\.php["']\s{0,4},\s{0,4}["']w\+?["']\s{0,4}\)[\s\S]{0,64}\bfwrite\s{0,4}\(\s{0,4}\$[A-Za-z_]\w{0,31}\s{0,4},\s{0,4}\$[A-Za-z_]\w{0,31}\b/ nocase
+
+    $r5 = /\$_REQUEST\b[\s\S]{0,384}\bfile_exists\s{0,4}\(\s{0,4}\$[A-Za-z_]\w{0,31}\s{0,4}\)[\s\S]{0,64}\binclude\s{0,4}\(?\s{0,4}\$[A-Za-z_]\w{0,31}\s{0,4}\)?[\s\S]{0,32}\bunlink\s{0,4}\(/ nocase
+    $r6 = /\$_GET\b[\s\S]{0,96}["']https?:\/\/[^"'\r\n]{1,192}["'][\s\S]{0,256}\binclude\s{0,4}\(?\s{0,4}\$[A-Za-z_]\w{0,31}[\s\S]{0,256}\b(fwrite|file_put_contents)\s{0,4}\(/ nocase
+    $r7 = /\$_(GET|POST|REQUEST|COOKIE)\b[\s\S]{0,192}\bcurl_init\s{0,4}\(\s{0,4}["']https?:\/\/[^"'\r\n]{1,192}["'][\s\S]{0,256}\bfile_put_contents\s{0,4}\(/ nocase
+
+  condition:
+    any of them
+}
+
+rule bd_php_dropper_sglobal_1 {
+  meta:
+    author = "roscoe skeens (defended.net)"
+    license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
+    description = "bd dropper sglobal"
+
+  strings:
+    $r1 = /\b(file_put_contents|move_uploaded_file|fwrite)\s{0,4}\([^)]{0,96}\$_(GET|POST|COOKIE|REQUEST|FILES)[^)]{0,96}\)/ nocase
+    $r2 = /\bcopy\s{0,4}\([^)]{0,96}\$_(GET|POST|COOKIE|REQUEST)[^)]{0,96}\)/ nocase
+    $r3 = /\bcopy\s{0,4}\([^)]{0,96}\$_FILES[^)]{0,96},[^)]{0,96}\$_FILES[^)]{0,96}\)/ nocase
+    $r4 = /\$[A-Za-z_]\w{0,31}\s{0,4}=\s{0,4}\$_FILES\s{0,4}\[[^\]]{1,32}\]\s{0,4}\[\s{0,4}["']name["']\s{0,4}\][\s\S]{0,96}\bcopy\s{0,4}\(\s{0,4}\$_FILES\s{0,4}\[[^\]]{1,32}\]\s{0,4}\[\s{0,4}["']tmp_name["']\s{0,4}\]\s{0,4},\s{0,4}\$[A-Za-z_]\w{0,31}[^)]{0,96}\)/ nocase
+
+  condition:
+    any of them
 }
