@@ -9,7 +9,7 @@ rule exp_php_addr_mask_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "addr mask"
+    description = "exp addr mask"
 
   strings:
     $s1 = "0xfffffffffffff000"
@@ -22,7 +22,7 @@ rule exp_php_heap_groom_0 {
   meta:
     author = "roscoe skeens (defended.net)"
     license = "https://creativecommons.org/licenses/by-nc-sa/4.0"
-    description = "heap groom"
+    description = "exp heap groom"
 
   strings:
     $s1 = "ZEND_DEBUG_BUILD"
